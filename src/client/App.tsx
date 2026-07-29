@@ -60,6 +60,9 @@ export function App(): React.JSX.Element {
   // nobody else needs it, so it stays out of the view store. Mirrored into a ref so
   // the once-mounted key handler can read it without going stale.
   const [plateDefIdx, setPlateDefIdx] = useState<number | null>(null);
+  // Counter, not a flag: every bump is one request to re-frame, and the renderer
+  // notices the change without the host having to reset anything.
+  const [refitSeq, setRefitSeq] = useState(0);
   const plateRef = useRef<number | null>(null);
   const showPlate = (defIdx: number | null): void => {
     plateRef.current = defIdx;
@@ -183,8 +186,9 @@ export function App(): React.JSX.Element {
       selectedWandererId: view.selectedWandererId,
       cameraMode: view.cameraMode,
       reducedMotion: view.reducedMotion,
+      refitSeq,
     }),
-    [view.activeLevelId, view.selectedWandererId, view.cameraMode, view.reducedMotion],
+    [view.activeLevelId, view.selectedWandererId, view.cameraMode, view.reducedMotion, refitSeq],
   );
 
   return (
@@ -269,6 +273,9 @@ export function App(): React.JSX.Element {
               aria-pressed={view.cameraMode === 'auto'}
               onClick={() => {
                 noteInteraction();
+                // Also drops a hand-set zoom: this is the one control whose whole
+                // promise is that everything ends up in frame.
+                setRefitSeq((n) => n + 1);
                 store.set({ cameraMode: 'auto' });
               }}
             >

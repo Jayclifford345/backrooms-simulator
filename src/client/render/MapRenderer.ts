@@ -32,6 +32,12 @@ export interface RenderHostState {
   selectedWandererId: number | null;
   cameraMode: CameraMode;
   reducedMotion: boolean;
+  /**
+   * Bumped when the viewer explicitly asks to re-frame. Drops any hand-set zoom, so
+   * "Frame all" can actually frame all rather than honouring a wheel from ten minutes
+   * ago. A counter rather than a flag: the host does not have to clear it.
+   */
+  refitSeq: number;
 }
 
 export interface PickResult {
@@ -64,6 +70,7 @@ export class MapRenderer {
     selectedWandererId: null,
     cameraMode: 'auto',
     reducedMotion: false,
+    refitSeq: 0,
   };
 
   private readonly trails = new Map<number, Trail>();
@@ -116,6 +123,7 @@ export class MapRenderer {
       // of world units — which looked exactly like a broken camera.
       this.needsSnap = true;
     }
+    if (next.refitSeq !== this.host.refitSeq) this.camera.clearManualZoom();
     this.host = next;
   }
 
@@ -166,8 +174,12 @@ export class MapRenderer {
       'wheel',
       (e) => {
         e.preventDefault();
+        // Zoom only. Deliberately NOT a mode change: dropping to free mode to zoom
+        // abandoned the auto framing or the person you were following, so one wheel
+        // tick cost you the subject — and since free mode has no target, it also froze
+        // the zoom you had just asked for. Scale is the viewer's, framing stays the
+        // app's until they actually pan.
         this.camera.nudgeZoom(e.deltaY > 0 ? 0.9 : 1.1);
-        this.onFreePan?.();
       },
       { passive: false },
     );

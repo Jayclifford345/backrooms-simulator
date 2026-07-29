@@ -116,17 +116,23 @@ export class Camera {
    *
    * Zoom interpolates in log space, which is what makes it feel smooth rather than
    * lurching — linear zoom interpolation always looks wrong.
+   *
+   * Position needs a target; zoom does not. Gating both on one meant free mode — which
+   * has no target by definition, because the viewer is driving — never applied a
+   * hand-set zoom at all, so the wheel did nothing.
    */
   update(
     dt: number,
     target: { x: number; y: number; zoom: number } | null,
     reducedMotion: boolean,
   ): void {
+    const smooth = reducedMotion ? 0.12 : 0.38;
     if (target !== null) {
-      const smooth = reducedMotion ? 0.12 : 0.38;
       [this.x, this.vx] = smoothDamp(this.x, target.x, this.vx, smooth, dt);
       [this.y, this.vy] = smoothDamp(this.y, target.y, this.vy, smooth, dt);
-      const wanted = this.manualZoom ?? target.zoom;
+    }
+    const wanted = this.manualZoom ?? target?.zoom;
+    if (wanted !== undefined) {
       [this.logZoom, this.vLogZoom] = smoothDamp(
         this.logZoom,
         Math.log2(clamp(wanted, MIN_ZOOM, MAX_ZOOM)),
