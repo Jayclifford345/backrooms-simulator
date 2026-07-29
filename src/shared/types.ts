@@ -36,18 +36,37 @@ export type FactionId = (typeof FACTION_IDS)[number];
 /**
  * Shape is the PRIMARY channel for telling entities apart; colour is secondary.
  * That is what makes the map colourblind-legible, and it is also the pedagogy —
- * after ten minutes a viewer knows a triangle means Hound.
+ * after ten minutes a viewer knows a silhouette means Hound.
+ *
+ * One key per entity rather than a pool of nine shared shapes. A pool meant five
+ * entities were the same star and four the same circle, separable by colour alone,
+ * which broke the rule above. Behaviour stays its own field (`BEHAVIOURS`), so
+ * "which shapes are a family" remains data rather than something encoded in a name.
+ *
+ * Grouped by behaviour class below purely for reading; nothing depends on the order.
  */
 export const GLYPH_KEYS = [
-  'triangle', // chasers
-  'diamond', // ambushers
-  'crescent', // stalkers
-  'cluster', // swarmers
-  'hexagon', // mimics
-  'square', // lurers / static
-  'circle', // passive
-  'star', // apex / unique
-  'eye', // watchers
+  'hounds',
+  'wretches',
+  'crawlers',
+  'jerry', // chasers
+  'clumps',
+  'dullers',
+  'the-mangled',
+  'soil-worms',
+  'the-thing-l7',
+  'tiny', // ambushers
+  'smilers',
+  'neighborhood-watch', // stalkers
+  'deathmoths', // swarmers
+  'skin-stealers',
+  'partygoers', // mimics
+  'windows',
+  'wranglers', // lurers
+  'facelings',
+  'death-rats',
+  'warning-kites',
+  'the-observer', // passive
 ] as const;
 export type GlyphKey = (typeof GLYPH_KEYS)[number];
 

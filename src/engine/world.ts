@@ -135,6 +135,7 @@ export class World {
         color: def.color,
         hostility: def.hostility,
         behaviour: def.behaviour,
+        speed: def.speed,
         sourceUrl: def.source.url,
       };
     });

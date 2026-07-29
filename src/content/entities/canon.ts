@@ -34,7 +34,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     // Canon: steady eye contact intimidates it. Running is the mistake.
     composureCounter: true,
     infectionId: null,
-    glyph: 'triangle',
+    glyph: 'hounds',
     color: '#D7263D',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -70,7 +70,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     // Canon: it only attacks if you panic, flee, or make noise.
     composureCounter: true,
     infectionId: null,
-    glyph: 'crescent',
+    glyph: 'smilers',
     color: '#FFD23F',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -105,7 +105,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: [],
     composureCounter: false,
     infectionId: null,
-    glyph: 'circle',
+    glyph: 'facelings',
     color: '#E8B999',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -147,7 +147,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: ['wall-mask', 'clumpshot'],
     composureCounter: false,
     infectionId: null,
-    glyph: 'diamond',
+    glyph: 'clumps',
     color: '#B5541A',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -182,7 +182,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: ['almond-water'],
     composureCounter: false,
     infectionId: null,
-    glyph: 'hexagon',
+    glyph: 'skin-stealers',
     color: '#C4A32B',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -217,7 +217,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: ['deathmoth-repellent', 'firesalt'],
     composureCounter: false,
     infectionId: null,
-    glyph: 'cluster',
+    glyph: 'deathmoths',
     color: '#9A7FB5',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -252,7 +252,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: [],
     composureCounter: false,
     infectionId: null,
-    glyph: 'circle',
+    glyph: 'death-rats',
     color: '#7A4B2A',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -287,7 +287,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: ['almond-water', 'royal-rations', 'wall-mask'],
     composureCounter: false,
     infectionId: 'wretched-cycle',
-    glyph: 'triangle',
+    glyph: 'wretches',
     color: '#8E3B46',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -322,7 +322,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: ['almond-water'],
     composureCounter: false,
     infectionId: null,
-    glyph: 'diamond',
+    glyph: 'dullers',
     color: '#9CA3AF',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -358,7 +358,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: ['firesalt'],
     composureCounter: false,
     infectionId: 'partygoer-contact',
-    glyph: 'star',
+    glyph: 'partygoers',
     color: '#FF3EA5',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -395,7 +395,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     // composure check in everything but name.
     composureCounter: true,
     infectionId: null,
-    glyph: 'square',
+    glyph: 'windows',
     color: '#4A6FA5',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -430,7 +430,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: [],
     composureCounter: false,
     infectionId: 'crawler-fungus',
-    glyph: 'triangle',
+    glyph: 'crawlers',
     color: '#E0E0E0',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -465,7 +465,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: ['firesalt'],
     composureCounter: false,
     infectionId: null,
-    glyph: 'star',
+    glyph: 'wranglers',
     color: '#1F6F4A',
     source: {
       wiki: 'backrooms-wiki-wikidot',
@@ -502,7 +502,7 @@ export const CANON_ENTITIES: readonly EntityDef[] = [
     counterItems: ['sunflower-seeds', 'almond-water'],
     composureCounter: false,
     infectionId: null,
-    glyph: 'star',
+    glyph: 'jerry',
     color: '#3EC6E0',
     source: {
       wiki: 'backrooms-wiki-wikidot',

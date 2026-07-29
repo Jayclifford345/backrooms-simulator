@@ -10,7 +10,7 @@ import { getLevel } from '../../content/registry';
 import { duration } from '../../engine/narrative';
 import { stateName, threatName, unpackVital } from '../../shared/protocol';
 import type { RosterEntry, WandererWireInfo } from '../../shared/protocol';
-import { STATE_ICON } from '../render/glyphs';
+import { FactionMark, StateMark } from './marks';
 
 interface Props {
   roster: RosterEntry[];
@@ -90,6 +90,7 @@ function Row({
           style={{ background: `hsl(${info?.hue ?? 200} 45% 62%)` }}
           aria-hidden="true"
         />
+        {info !== undefined && <FactionMark id={info.faction} size={11} />}
         <span className="who">
           {info?.tag ?? `#${r.id}`} {info?.name ?? ''}
         </span>
@@ -99,11 +100,15 @@ function Row({
       <Bars r={r} />
 
       <span className={threat === 'contact' ? 'alert' : threat !== 'idle' ? 'warn' : ''}>
-        {threat === 'contact'
-          ? '⚠ IN CONTACT'
-          : threat === 'hunting'
-            ? '⚠ SOMETHING IS CLOSING'
-            : `${STATE_ICON[state] ?? ''} ${state}`}
+        {threat === 'contact' ? (
+          '⚠ IN CONTACT'
+        ) : threat === 'hunting' ? (
+          '⚠ SOMETHING IS CLOSING'
+        ) : (
+          <>
+            <StateMark state={state} /> {state}
+          </>
+        )}
         {' · '}
         <span style={{ color: 'var(--ui-dimmer)' }}>
           {duration(simSec - r.enteredAtSimSec)} survived

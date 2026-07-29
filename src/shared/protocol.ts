@@ -14,7 +14,7 @@
  *    must not infer "is this thing hunting me" from distance deltas: that is
  *    jittery, and it is outright wrong across level boundaries.
  */
-import type { FactionId, GlyphKey, SurvivalClass } from './types';
+import type { FactionId, GlyphKey, Speed, SurvivalClass } from './types';
 
 export const PROTOCOL_VERSION = 1;
 
@@ -102,6 +102,8 @@ export interface EntityWireInfo {
   color: string;
   hostility: number;
   behaviour: string;
+  /** Shown on the field plate alongside class and hostility. */
+  speed: Speed;
   sourceUrl: string;
 }
 

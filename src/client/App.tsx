@@ -31,6 +31,7 @@ import {
   RunArchive,
   TransmissionFeed,
 } from './ui/panels';
+import { WORDMARK_PATH } from './render/glyphs';
 import { themeFor } from './render/themes';
 import { duration } from '../engine/narrative';
 
@@ -154,7 +155,12 @@ export function App(): React.JSX.Element {
   return (
     <div className="shell" style={{ ['--lv-accent' as string]: theme.palette.accent }}>
       <header className="header">
-        <span className="wordmark">▚ M.E.G. Archive Terminal</span>
+        <span className="wordmark">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+            <path d={WORDMARK_PATH.display} fill="currentColor" fillRule="evenodd" />
+          </svg>
+          M.E.G. Archive Terminal
+        </span>
         <span>Feed {theme.displayNumber.padStart(2, '0')}</span>
         <span>Uptime {duration(frame?.simSec ?? 0)}</span>
         <span>Run {frame?.counters.runId ?? '—'}</span>
@@ -304,7 +310,7 @@ export function App(): React.JSX.Element {
               tick={tick}
             />
           )}
-          <EntityLegend table={source.getEntityTable()} dots={dots} />
+          <EntityLegend table={source.getEntityTable()} dots={dots} levelId={view.activeLevelId} />
           {frame !== null && <RunArchive counters={frame.counters} simSec={frame.simSec} />}
         </aside>
       </div>

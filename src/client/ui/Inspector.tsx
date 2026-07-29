@@ -14,6 +14,7 @@ import { duration, timecode } from '../../engine/narrative';
 import type { RosterEntry, WandererHistory } from '../../shared/protocol';
 import { unpackVital } from '../../shared/protocol';
 import type { SimSource } from '../source/SimSource';
+import { ArchetypePortrait, FactionMark, ItemMark } from './marks';
 import { Bar } from './Roster';
 
 interface Props {
@@ -65,15 +66,27 @@ export function Inspector({ source, wandererId, roster, simSec, tick }: Props): 
     <section className="inspector" aria-label="Subject">
       <div className="rule">Subject</div>
 
-      <div className="who-line">
-        <span
-          className="dotmark"
-          style={{ background: `hsl(${info?.hue ?? 200} 45% 62%)`, width: 10, height: 10 }}
-          aria-hidden="true"
-        />
-        <span className="name">
-          {info?.tag ?? `#${wandererId}`} {info?.name ?? 'unknown'}
-        </span>
+      {/* The portrait anchors the panel, and gives CASE CLOSED something to strike
+          through. Filed record, not avatar. */}
+      <div className="subject-head">
+        {info !== undefined && (
+          <div className={`portrait-plate${dead !== null ? ' closed' : ''}`}>
+            <ArchetypePortrait archetypeId={info.archetypeId} />
+          </div>
+        )}
+        <div>
+          <div className="who-line">
+            <span
+              className="dotmark"
+              style={{ background: `hsl(${info?.hue ?? 200} 45% 62%)`, width: 10, height: 10 }}
+              aria-hidden="true"
+            />
+            <span className="name">
+              {info?.tag ?? `#${wandererId}`} {info?.name ?? 'unknown'}
+            </span>
+          </div>
+          <div className="who-sub">{info?.archetypeName ?? '—'}</div>
+        </div>
       </div>
 
       {dead !== null && (
@@ -90,11 +103,17 @@ export function Inspector({ source, wandererId, roster, simSec, tick }: Props): 
         </div>
       )}
 
+      {info !== undefined && (
+        <div className="affiliation">
+          <FactionMark id={info.faction} size={32} />
+          <div>
+            <span>Affiliation</span>
+            <b>{info.faction}</b>
+          </div>
+        </div>
+      )}
+
       <div className="kv">
-        <span>Archetype</span>
-        <b>{info?.archetypeName ?? '—'}</b>
-        <span>Affiliation</span>
-        <b>{info?.faction ?? '—'}</b>
         <span>Entered</span>
         <b>{timecode(info?.enteredAtSimSec ?? 0)}</b>
         <span>Survived</span>
@@ -133,13 +152,14 @@ export function Inspector({ source, wandererId, roster, simSec, tick }: Props): 
       )}
 
       <div className="rule">Carrying</div>
-      <ul style={{ margin: '0 0 10px', padding: 0, listStyle: 'none', fontSize: 11 }}>
+      <ul className="inventory">
         {(history?.inventory.length ?? 0) === 0 && (
           <li style={{ color: 'var(--ui-dimmer)' }}>nothing</li>
         )}
         {history?.inventory.map((it) => (
           <li key={it.itemId} style={{ color: it.broken ? 'var(--ui-dimmer)' : 'var(--ui-dim)' }}>
-            ▫ {it.name}
+            <ItemMark id={it.itemId} />
+            {it.name}
             {it.count > 1 ? ` ×${it.count}` : ''}
             {it.broken ? ' (dead)' : ''}
           </li>

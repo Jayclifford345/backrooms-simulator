@@ -13,7 +13,7 @@
 import { CELL_SIZE, CHUNK_CELLS, CHUNK_SIZE, Cell } from '../../engine/map/chunk';
 import { generateChunk, type GenParams } from '../../engine/map/generators';
 import type { PainterId } from '../../shared/types';
-import type { LevelTheme } from './themes';
+import type { LevelTheme, WallPattern } from './themes';
 
 /** One baked tile covers one chunk. */
 interface Tile {
@@ -222,7 +222,7 @@ export class TileBaker {
    * Wall surface detail, selected by the theme.
    *
    * `wallpaperStripe` is what makes Level 0 read as Level 0 rather than as a beige
-   * maze; `damask` does the same for the hotel. Both are a handful of strokes.
+   * maze; `damask` does the same for the hotel. See `WALL_PATTERN_FN` below.
    */
   private paintWallPattern(
     ctx: CanvasRenderingContext2D,
@@ -231,66 +231,146 @@ export class TileBaker {
     lx: number,
     ly: number,
   ): void {
-    const pattern = this.theme.wallPattern;
-    if (pattern === 'none') return;
-    const p = this.theme.palette;
-
-    if (pattern === 'wallpaperStripe') {
-      ctx.strokeStyle = withAlpha(p.stain, 0.35);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 3; i < CELL_SIZE; i += 5) {
-        ctx.moveTo(px + i, py);
-        ctx.lineTo(px + i, py + CELL_SIZE);
-      }
-      ctx.stroke();
-    } else if (pattern === 'damask') {
-      // A small repeating motif, alternating by cell so it reads as wallpaper.
-      if ((lx + ly) % 2 !== 0) return;
-      ctx.fillStyle = withAlpha(p.accent, 0.22);
-      const cxp = px + CELL_SIZE / 2;
-      const cyp = py + CELL_SIZE / 2;
-      ctx.beginPath();
-      ctx.ellipse(cxp, cyp, 3.2, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (pattern === 'cubicleGrid') {
-      ctx.strokeStyle = withAlpha(p.shadow, 0.28);
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px + 0.5, py + 0.5, CELL_SIZE - 1, CELL_SIZE - 1);
-    } else if (pattern === 'brick') {
-      ctx.strokeStyle = withAlpha(p.shadow, 0.4);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      const offset = ly % 2 === 0 ? 0 : CELL_SIZE / 2;
-      ctx.moveTo(px, py + CELL_SIZE / 2);
-      ctx.lineTo(px + CELL_SIZE, py + CELL_SIZE / 2);
-      ctx.moveTo(px + offset, py);
-      ctx.lineTo(px + offset, py + CELL_SIZE / 2);
-      ctx.stroke();
-    } else if (pattern === 'siding') {
-      // Level 9's houses: horizontal weatherboard.
-      ctx.strokeStyle = withAlpha(p.shadow, 0.25);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 4; i < CELL_SIZE; i += 5) {
-        ctx.moveTo(px, py + i);
-        ctx.lineTo(px + CELL_SIZE, py + i);
-      }
-      ctx.stroke();
-    } else if (pattern === 'hedge') {
-      // Level 10's plot lines: mottled rather than a clean edge.
-      ctx.fillStyle = withAlpha(p.shadow, 0.3);
-      for (let i = 0; i < 4; i++) {
-        const jx = px + ((lx * 7 + i * 5) % CELL_SIZE);
-        const jy = py + ((ly * 11 + i * 3) % CELL_SIZE);
-        ctx.fillRect(jx, jy, 2, 2);
-      }
-    }
+    const fn = WALL_PATTERN_FN[this.theme.wallPattern];
+    if (fn !== undefined) fn(ctx, px, py, lx, ly, this.theme.palette);
   }
 
   dispose(): void {
     this.tiles.clear();
   }
+}
+
+/**
+ * The six wall patterns.
+ *
+ * Every operation is a fillRect, a strokeRect or an ellipse in cell space, so the
+ * baker stays a handful of primitives per cell and tiles cache exactly as before.
+ * Nothing reads outside its own cell except through `(lx, ly)`, and only as a
+ * deterministic seed — so tiles stay independent and bakeable in any order.
+ *
+ *   wallpaperStripe  Level 0.  A 4px stripe unit of alternating weight — a 1.4px
+ *                    primary and a 0.8px hairline between — plus three seeded mottles
+ *                    for damp. The alternating weight is what stops it reading as
+ *                    graph paper; the mottle is what makes it read as wallpaper that
+ *                    has been somewhere humid for a long time.
+ *   damask           Level 5.  A four-petal motif on the cell with quarter-motifs at
+ *                    all four corners, so the tile is seamless in both axes rather
+ *                    than alternating by cell parity — which is what made the old one
+ *                    read as polka dots.
+ *   cubicleGrid      Level 4.  Fabric weave hairlines every 2px inside a panel frame,
+ *                    with two fixing dots. Flat and joyless on purpose.
+ *   brick            Level 3.  Three courses per cell, offset half a brick per course
+ *                    using `(ly * 3 + course)` so the offset continues correctly
+ *                    across the cell boundary, with a faint highlight above each
+ *                    mortar line.
+ *   siding           Level 9.  Lap boards every 4px: a 1px shadow under each board and
+ *                    a 0.6px lip highlight above it. That pairing is what makes it
+ *                    read as overlapping weatherboard rather than horizontal stripes.
+ *   hedge            Level 10. Fourteen deterministic mottles per cell at two alphas
+ *                    and three sizes, mixing shadow and accent. Organic; never an edge.
+ */
+type PatternFn = (
+  ctx: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  lx: number,
+  ly: number,
+  p: LevelTheme['palette'],
+) => void;
+
+const WALL_PATTERN_FN: Partial<Record<WallPattern, PatternFn>> = {
+  wallpaperStripe(ctx, px, py, lx, ly, p) {
+    ctx.fillStyle = withAlpha(p.stain, 0.3);
+    for (let i = 1; i < CELL_SIZE; i += 4) ctx.fillRect(px + i, py, 1.4, CELL_SIZE);
+    ctx.fillStyle = withAlpha(p.stain, 0.14);
+    for (let i = 3; i < CELL_SIZE; i += 4) ctx.fillRect(px + i, py, 0.8, CELL_SIZE);
+    ctx.fillStyle = withAlpha(p.shadow, 0.1);
+    const r = mulberry32((lx * 73856093) ^ (ly * 19349663));
+    for (let i = 0; i < 3; i++) {
+      ctx.fillRect(px + Math.floor(r() * 14), py + Math.floor(r() * 14), 2, 2);
+    }
+  },
+
+  damask(ctx, px, py, _lx, _ly, p) {
+    const petal = (cx: number, cy: number, s: number): void => {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 2.4 * s, 1.5 * s, 2.6 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + 2.4 * s, 1.5 * s, 2.6 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - 2.4 * s, cy, 2.6 * s, 1.5 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 2.4 * s, cy, 2.6 * s, 1.5 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    ctx.fillStyle = withAlpha(p.accent, 0.2);
+    petal(px + CELL_SIZE / 2, py + CELL_SIZE / 2, 1);
+    ctx.fillStyle = withAlpha(p.accent, 0.13);
+    petal(px, py, 0.62);
+    petal(px + CELL_SIZE, py, 0.62);
+    petal(px, py + CELL_SIZE, 0.62);
+    petal(px + CELL_SIZE, py + CELL_SIZE, 0.62);
+  },
+
+  cubicleGrid(ctx, px, py, _lx, _ly, p) {
+    ctx.fillStyle = withAlpha(p.shadow, 0.07);
+    for (let i = 1; i < CELL_SIZE; i += 2) ctx.fillRect(px, py + i, CELL_SIZE, 0.6);
+    ctx.strokeStyle = withAlpha(p.shadow, 0.24);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px + 0.5, py + 0.5, CELL_SIZE - 1, CELL_SIZE - 1);
+    ctx.fillStyle = withAlpha(p.shadow, 0.3);
+    ctx.fillRect(px + 2, py + 2, 1.4, 1.4);
+    ctx.fillRect(px + CELL_SIZE - 3.4, py + CELL_SIZE - 3.4, 1.4, 1.4);
+  },
+
+  brick(ctx, px, py, _lx, ly, p) {
+    const h = CELL_SIZE / 3;
+    ctx.fillStyle = withAlpha(p.shadow, 0.42);
+    for (let course = 0; course < 3; course++) ctx.fillRect(px, py + course * h, CELL_SIZE, 1);
+    for (let course = 0; course < 3; course++) {
+      // Offset by absolute course index, not by cell, so the bond continues across
+      // the cell boundary instead of restarting at every chunk-local row.
+      const off = ((ly * 3 + course) % 2) * (CELL_SIZE / 2);
+      ctx.fillRect(px + off, py + course * h, 1, h);
+      ctx.fillRect(px + ((off + CELL_SIZE / 2) % CELL_SIZE), py + course * h, 1, h);
+    }
+    ctx.fillStyle = withAlpha(p.accent, 0.07);
+    for (let course = 0; course < 3; course++) {
+      ctx.fillRect(px, py + course * h + 1, CELL_SIZE, 0.6);
+    }
+  },
+
+  siding(ctx, px, py, _lx, _ly, p) {
+    for (let i = 0; i < CELL_SIZE; i += 4) {
+      ctx.fillStyle = withAlpha(p.shadow, 0.26);
+      ctx.fillRect(px, py + i + 3, CELL_SIZE, 1);
+      ctx.fillStyle = withAlpha(p.accent, 0.1);
+      ctx.fillRect(px, py + i, CELL_SIZE, 0.6);
+    }
+  },
+
+  hedge(ctx, px, py, lx, ly, p) {
+    const r = mulberry32(((lx * 374761393) ^ (ly * 668265263)) >>> 0);
+    for (let i = 0; i < 14; i++) {
+      const s = 1 + Math.floor(r() * 3);
+      ctx.fillStyle = withAlpha(r() > 0.5 ? p.shadow : p.accent, r() > 0.6 ? 0.24 : 0.12);
+      ctx.fillRect(px + r() * (CELL_SIZE - s), py + r() * (CELL_SIZE - s), s, s);
+    }
+  },
+};
+
+/**
+ * mulberry32.
+ *
+ * The patterns need jitter that is identical every time a tile is baked, so a seeded
+ * generator rather than `Math.random()` — a tile evicted from the LRU and re-baked has
+ * to come back looking the same.
+ */
+function mulberry32(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 export function withAlpha(hex: string, alpha: number): string {

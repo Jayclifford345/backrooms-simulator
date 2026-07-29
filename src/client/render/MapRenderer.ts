@@ -24,8 +24,8 @@ import type { SimSource } from '../source/SimSource';
 import type { CameraMode } from '../state/store';
 import { Camera, type Focusable } from './Camera';
 import { TileBaker, withAlpha } from './TileBaker';
-import { themeFor, type LevelTheme } from './themes';
-import { STATE_ICON, drawEntityGlyph, drawLabel, drawWandererDot } from './glyphs';
+import { markColorOn, themeFor, type LevelTheme } from './themes';
+import { drawEntityGlyph, drawLabel, drawStateIcon, drawWandererDot } from './glyphs';
 
 export interface RenderHostState {
   activeLevelId: string;
@@ -530,18 +530,21 @@ export class MapRenderer {
 
       const threat = threatName(e.threat[i] ?? 0);
       const r = 5 + (threat === 'contact' ? 2 : 0);
+      // Tinted toward this level's shadow when the authored colour cannot hold against
+      // its walls. A no-op on every level where it already can.
+      const color = markColorOn(this.theme, def.color);
 
       // AWARE: a subtle outline pulse. The gentlest of the three telegraphy tiers,
       // and enough to make a viewer notice something has clocked them.
       if (threat === 'aware') {
-        ctx.strokeStyle = withAlpha(def.color, 0.25 + 0.25 * Math.sin(t * 3.8));
+        ctx.strokeStyle = withAlpha(color, 0.25 + 0.25 * Math.sin(t * 3.8));
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(p.x, p.y, r + 4, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      drawEntityGlyph(ctx, def.glyph, p.x, p.y, r, def.color);
+      drawEntityGlyph(ctx, def.glyph, p.x, p.y, r, color);
       this.lastPickables.push({
         kind: 'entity',
         id: e.ids[i] as number,
@@ -886,10 +889,7 @@ export class MapRenderer {
       }
 
       const state = stateName(w.state[i] ?? 0);
-      const icon = STATE_ICON[state] ?? '';
-      if (icon !== '') {
-        drawLabel(ctx, icon, p.x - 3, p.y - 13, 'rgba(201,207,203,0.8)', 9);
-      }
+      drawStateIcon(ctx, state, p.x, p.y - 13, 9, 'rgba(201,207,203,0.8)');
 
       const label = info === undefined ? `#${id}` : `${info.tag} ${info.name.split(' ')[0]}`;
       drawLabel(

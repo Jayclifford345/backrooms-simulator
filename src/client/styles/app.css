@@ -141,6 +141,9 @@ a:hover {
   color: var(--ui-dim);
 }
 .header .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   color: var(--ui-text);
   letter-spacing: 0.18em;
 }
@@ -501,15 +504,87 @@ a:hover {
 
 /* ------------------------------------------------------------- inspector */
 
+.inspector .subject-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.inspector .portrait-plate {
+  flex: none;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-line);
+  line-height: 0;
+}
+/* A closed case is struck through, portrait included. */
+.inspector .portrait-plate.closed {
+  position: relative;
+  opacity: 0.7;
+}
+.inspector .portrait-plate.closed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 1px),
+    var(--ui-alert) calc(50% - 1px),
+    var(--ui-alert) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
 .inspector .who-line {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 3px;
 }
 .inspector .who-line .name {
   font-size: 13px;
   color: var(--ui-text);
+}
+.inspector .who-sub {
+  font-size: 10px;
+  color: var(--ui-dim);
+  letter-spacing: 0.02em;
+}
+
+.affiliation {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+.affiliation span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ui-dimmer);
+}
+.affiliation b {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ui-text);
+}
+
+.inventory {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+}
+.inventory li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 1px 0;
+}
+
+/* Every small inline path mark: roster state, faction insignia, inventory icon. */
+.mark {
+  flex: none;
+  vertical-align: -0.12em;
 }
 .kv {
   display: grid;
@@ -619,10 +694,35 @@ a:hover {
   display: grid;
   gap: 1px;
 }
+
+/* Grouped by behaviour class: the group heading is what teaches the shape family,
+   so it carries the class name and what that family should read as. */
+.legend-group + .legend-group {
+  margin-top: 8px;
+}
+.legend-class {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 3px;
+  font-size: 9px;
+  line-height: 1.4;
+}
+.legend-class b {
+  color: var(--ui-dim);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  flex: none;
+}
+.legend-class span {
+  color: var(--ui-dimmer);
+}
+
 .legend-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   font-size: 10px;
   padding: 2px 0;
   color: var(--ui-dim);
@@ -634,11 +734,81 @@ a:hover {
   margin-left: auto;
   color: var(--ui-text);
 }
-.legend-row a {
+.legend-row .legend-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   border: 0;
+  padding: 0;
   color: inherit;
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
 }
-.legend-row a:hover {
+.legend-row .legend-name:hover {
+  background: none;
+  color: var(--ui-text);
+}
+.legend-row .legend-src {
+  border: 0;
+  color: var(--ui-dimmer);
+  font-size: 9px;
+}
+.legend-row .legend-src:hover {
+  color: var(--ui-accent);
+}
+
+/* ------------------------------------------------------------ field plate */
+
+.card.plate {
+  max-width: 460px;
+}
+.card.plate h2 .desig {
+  color: var(--ui-dim);
+}
+.plate-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.plate-figure {
+  width: 180px;
+  height: 180px;
+  flex: none;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-line);
+}
+.plate-facts {
+  min-width: 0;
+}
+.plate-facts p {
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+.plate-mark {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-line-soft);
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--ui-dimmer);
+}
+.plate-mark svg {
+  flex: none;
+  margin-top: 2px;
+}
+.card .actions a {
+  margin-right: auto;
+  font-size: 10px;
+  color: var(--ui-dim);
+  border: 0;
+  align-self: center;
+}
+.card .actions a:hover {
   color: var(--ui-accent);
 }
 

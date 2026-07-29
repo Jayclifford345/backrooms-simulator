@@ -9,7 +9,15 @@ import { useState } from 'react';
 import { getLevel } from '../../content/registry';
 import { duration, timecode } from '../../engine/narrative';
 import type { EntityWireInfo, LevelDots, LogEvent, RunCounters } from '../../shared/protocol';
-import { glyphSvgPath } from '../render/glyphs';
+import { BEHAVIOURS, type Behaviour } from '../../shared/types';
+import {
+  ENTITY_BLURB,
+  ENTITY_FIGURE,
+  ENTITY_PATH,
+  FIGURE_BACK_COLOR,
+  SHAPE_FAMILY,
+} from '../render/glyphs';
+import { markColorOn, themeFor } from '../render/themes';
 import type { AwayDigest } from '../source/SimSource';
 
 // ---------------------------------------------------------------------- lore
@@ -57,54 +65,169 @@ export function LorePanel({ levelId }: { levelId: string }): React.JSX.Element {
 /**
  * The entity legend.
  *
- * Sorted by what is actually present on this level, with absent types dimmed. Shape
- * is drawn from the same path data the canvas uses, so the legend and the map cannot
- * disagree — and every row links to that entity's wiki entry, which is how a viewer
- * ends up learning the Backrooms rather than just watching dots.
+ * Grouped by behaviour class rather than listed flat, because grouping is what teaches
+ * the shape families — that every chaser has one apex pointing up, that every passive
+ * is round — and a flat list of twenty-one rows never will. Within a group, whatever is
+ * present on this level sorts first and absent types are dimmed.
+ *
+ * Shape is drawn from the same path data the canvas uses, and tinted with the same
+ * level-contrast adjustment, so the legend and the map cannot disagree. Every row keeps
+ * its link to that entity's wiki entry: that is how a viewer ends up learning the
+ * Backrooms rather than just watching dots, and it is a licence obligation rather than
+ * decoration.
  */
 export function EntityLegend({
   table,
   dots,
+  levelId,
 }: {
   table: EntityWireInfo[];
   dots: LevelDots | null;
+  levelId: string;
 }): React.JSX.Element {
+  const [plateFor, setPlateFor] = useState<string | null>(null);
+  const theme = themeFor(levelId);
+
   const counts = new Map<number, number>();
   if (dots !== null) {
     for (const idx of dots.entity.defIdx) counts.set(idx, (counts.get(idx) ?? 0) + 1);
   }
 
-  const rows = table
-    .map((def, idx) => ({ def, idx, count: counts.get(idx) ?? 0 }))
-    .sort((a, b) => b.count - a.count || b.def.hostility - a.def.hostility);
+  const rows = table.map((def, idx) => ({ def, count: counts.get(idx) ?? 0 }));
+  const groups = BEHAVIOURS.map((behaviour) => ({
+    behaviour,
+    members: rows
+      .filter((r) => r.def.behaviour === behaviour)
+      .sort((a, b) => b.count - a.count || b.def.hostility - a.def.hostility),
+  })).filter((g) => g.members.length > 0);
+
+  const plated = table.find((d) => d.defId === plateFor);
 
   return (
     <section aria-label="Entities">
       <div className="rule">Entities</div>
-      <div className="legend">
-        {rows.slice(0, 12).map(({ def, count }) => (
-          <div key={def.defId} className={`legend-row${count === 0 ? ' absent' : ''}`}>
-            <svg width="12" height="12" viewBox="-7 -7 14 14" aria-hidden="true">
-              <path
-                d={glyphSvgPath(def.glyph)}
-                fill={def.color}
-                stroke={def.color}
-                strokeWidth="1"
-              />
-            </svg>
-            <a
-              href={def.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={`${def.designation ?? ''} — read on the Backrooms Wiki`}
-            >
-              {def.name}
-            </a>
-            {count > 0 && <span className="count">{count}</span>}
+      {groups.map(({ behaviour, members }) => (
+        <div className="legend-group" key={behaviour}>
+          <div className="legend-class">
+            <b>{behaviour}</b>
+            <span>{SHAPE_FAMILY[behaviour as Behaviour]}</span>
           </div>
-        ))}
-      </div>
+          <div className="legend">
+            {members.map(({ def, count }) => (
+              <div key={def.defId} className={`legend-row${count === 0 ? ' absent' : ''}`}>
+                <button
+                  type="button"
+                  className="legend-name"
+                  onClick={() => setPlateFor(def.defId)}
+                  title={`${def.designation ?? def.name} — open field plate`}
+                >
+                  <svg width="12" height="12" viewBox="-7 -7 14 14" aria-hidden="true">
+                    <path
+                      d={ENTITY_PATH[def.glyph]}
+                      fill={markColorOn(theme, def.color)}
+                      fillRule="evenodd"
+                    />
+                  </svg>
+                  {def.name}
+                </button>
+                <a
+                  className="legend-src"
+                  href={def.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${def.name} on the Backrooms Wiki`}
+                >
+                  ↗
+                </a>
+                {count > 0 && <span className="count">{count}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      {plated !== undefined && (
+        <FieldPlate def={plated} levelId={levelId} onClose={() => setPlateFor(null)} />
+      )}
     </section>
+  );
+}
+
+/**
+ * A creature's field plate.
+ *
+ * The map mark is a handful of pixels under a fog composite, so it cannot be a
+ * likeness — it can only be an unambiguous silhouette. The likeness lives here
+ * instead, at the size where it can actually work, which is what lets the mark stay
+ * ruthlessly simple without the viewer ever wondering what the thing looks like.
+ *
+ * Three layers, in order: a dim back layer for ground or water, the creature in its own
+ * colour, then a detail layer in the panel background knocked back out of the figure.
+ * Nonzero fill here, unlike the marks — these are figures, and the detail layer does
+ * the knock-out work instead of a fill rule.
+ */
+function FieldPlate({
+  def,
+  levelId,
+  onClose,
+}: {
+  def: EntityWireInfo;
+  levelId: string;
+  onClose: () => void;
+}): React.JSX.Element {
+  const fig = ENTITY_FIGURE[def.glyph];
+  const theme = themeFor(levelId);
+  const mark = markColorOn(theme, def.color);
+
+  return (
+    <div className="overlay" onClick={onClose} role="presentation">
+      <div className="card plate" onClick={(e) => e.stopPropagation()} role="presentation">
+        <h2>
+          {def.name}
+          {def.designation !== null && <span className="desig"> · {def.designation}</span>}
+        </h2>
+
+        <div className="plate-body">
+          <svg className="plate-figure" viewBox="0 0 64 64" aria-hidden="true">
+            <path d={fig.back} fill={FIGURE_BACK_COLOR} />
+            <path d={fig.main} fill={def.color} />
+            <path d={fig.detail} fill="var(--ui-panel)" />
+          </svg>
+
+          <div className="plate-facts">
+            <p>{ENTITY_BLURB[def.glyph]}</p>
+            <div className="kv">
+              <span>Class</span>
+              <b>
+                {def.behaviour} — {SHAPE_FAMILY[def.behaviour as Behaviour]}
+              </b>
+              <span>Hostility</span>
+              <b>{def.hostility} of 10</b>
+              <span>Speed</span>
+              <b>{def.speed === 'veryfast' ? 'very fast' : def.speed}</b>
+            </div>
+          </div>
+        </div>
+
+        <div className="plate-mark">
+          <svg width="12" height="12" viewBox="-7 -7 14 14" aria-hidden="true">
+            <path d={ENTITY_PATH[def.glyph]} fill={mark} fillRule="evenodd" />
+          </svg>
+          <span>
+            How it appears on the map. The mark is a silhouette read at twelve pixels under the
+            level&rsquo;s darkness, not a likeness — the likeness is the plate above.
+          </span>
+        </div>
+
+        <div className="actions">
+          <a href={def.sourceUrl} target="_blank" rel="noopener noreferrer">
+            Read the source entry ↗
+          </a>
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

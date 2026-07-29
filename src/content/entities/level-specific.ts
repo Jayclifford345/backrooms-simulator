@@ -66,7 +66,7 @@ export const LEVEL_SPECIFIC_ENTITIES: readonly EntityDef[] = [
     counterItems: ['flashlight'],
     composureCounter: false,
     infectionId: null,
-    glyph: 'star',
+    glyph: 'the-thing-l7',
     color: '#2A5D5A',
     source: L7,
     lore: {
@@ -94,7 +94,7 @@ export const LEVEL_SPECIFIC_ENTITIES: readonly EntityDef[] = [
     // Silence is the counter, which maps onto keeping your composure.
     composureCounter: true,
     infectionId: null,
-    glyph: 'star',
+    glyph: 'tiny',
     color: '#7FB3A8',
     source: L7,
     lore: {
@@ -121,7 +121,7 @@ export const LEVEL_SPECIFIC_ENTITIES: readonly EntityDef[] = [
     counterItems: [],
     composureCounter: false,
     infectionId: null,
-    glyph: 'eye',
+    glyph: 'neighborhood-watch',
     color: '#F0E68C',
     source: L9,
     lore: {
@@ -146,7 +146,7 @@ export const LEVEL_SPECIFIC_ENTITIES: readonly EntityDef[] = [
     counterItems: [],
     composureCounter: false,
     infectionId: null,
-    glyph: 'diamond',
+    glyph: 'the-mangled',
     color: '#6B2737',
     source: L9,
     lore: {
@@ -171,7 +171,7 @@ export const LEVEL_SPECIFIC_ENTITIES: readonly EntityDef[] = [
     counterItems: [],
     composureCounter: false,
     infectionId: null,
-    glyph: 'eye',
+    glyph: 'the-observer',
     color: '#B0A8C0',
     source: L9,
     lore: {
@@ -196,7 +196,7 @@ export const LEVEL_SPECIFIC_ENTITIES: readonly EntityDef[] = [
     counterItems: [],
     composureCounter: false,
     infectionId: null,
-    glyph: 'circle',
+    glyph: 'warning-kites',
     color: '#8FB8C8',
     source: L9,
     lore: {
@@ -224,7 +224,7 @@ export const LEVEL_SPECIFIC_ENTITIES: readonly EntityDef[] = [
     counterItems: [],
     composureCounter: false,
     infectionId: null,
-    glyph: 'circle',
+    glyph: 'soil-worms',
     color: '#A0522D',
     source: L10,
     lore: {
