@@ -1,0 +1,11 @@
+node_modules/
+dist/
+
+# The authoritative sim's saved world. Local runtime state, never shared.
+.sim-state/
+
+# tsc -b incremental cache
+*.tsbuildinfo
+
+*.local
+.DS_Store

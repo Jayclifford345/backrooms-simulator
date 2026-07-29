@@ -1,0 +1,37 @@
+The contents of this directory are licensed under the Creative Commons
+Attribution-ShareAlike 3.0 Unported licence (CC BY-SA 3.0).
+
+https://creativecommons.org/licenses/by-sa/3.0/
+
+WHY THIS DIRECTORY IS LICENSED DIFFERENTLY FROM THE CODE
+
+The code in this repository is MIT. This directory is not code — it is a dataset
+derived from the Backrooms Wiki (http://backrooms-wiki.wikidot.com/), whose entries
+are licensed CC BY-SA 3.0.
+
+All of the descriptive prose here is original writing. None of it is copied from
+those entries. But the *structure* is derivative: which levels connect to which,
+which entities live where, what the survival classes are, how the exits work. That
+is a systematic derivative of collaborative fiction under a copyleft licence, and
+ShareAlike attaches to it.
+
+Licensing this directory CC BY-SA 3.0 costs nothing and removes the ambiguity.
+
+ATTRIBUTION
+
+Every record in this directory carries a `source` block naming the exact page title,
+its URL, and the original authors, because CC BY-SA 3.0 requires the authors to be
+named. Those names are surfaced in the application UI as well as in these files —
+per level in the lore panel, per entity in the legend, and all of them in the
+About dialog.
+
+Run `npm run verify:sources` to check the cited URLs still resolve.
+
+THE ORIGIN OF THE CONCEPT
+
+The Backrooms began with an anonymous post to 4chan's /x/ board in May 2019. Kane
+Pixels' 2022 found-footage series is a separate work that popularised the aesthetic.
+Neither is reproduced here; both are described.
+
+This is an unofficial fan project, not affiliated with or endorsed by the Backrooms
+Wiki or any of its contributors.

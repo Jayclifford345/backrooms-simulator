@@ -1,0 +1,50 @@
+{
+  "name": "backrooms-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "An always-running spectator simulation of wanderers descending through the Backrooms, Levels 0-10.",
+  "license": "MIT",
+  "scripts": {
+    "sim": "tsx watch src/server/main.ts",
+    "sim:once": "tsx src/server/main.ts",
+    "web": "vite",
+    "dev": "concurrently -k -n sim,web -c cyan,magenta npm:sim npm:web",
+    "build": "tsc -b --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b --noEmit",
+    "fmt": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.ts\"",
+    "fmt:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.ts\"",
+    "validate:content": "tsx scripts/validate.ts",
+    "verify:sources": "tsx scripts/verify-sources.ts",
+    "calibrate": "tsx scripts/calibrate.ts",
+    "descend": "tsx scripts/descend.ts",
+    "new:level": "tsx scripts/new-level.ts",
+    "new:stubs": "tsx scripts/new-stubs.ts"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "ws": "^8.18.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.1",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^5.0.4",
+    "concurrently": "^9.2.1",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.9",
+    "vitest": "^3.2.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jayclifford345/backrooms-simulator.git"
+  }
+}
