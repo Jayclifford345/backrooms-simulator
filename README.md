@@ -59,6 +59,77 @@ npm run descend 48
 
 ---
 
+## Docker
+
+```bash
+docker compose up --build
+```
+
+Then open <http://localhost:8080>.
+
+Two services, mirroring the two halves of the architecture:
+
+| Service | What it is | Restart it? |
+| --- | --- | --- |
+| `sim` | The authoritative world. Node, bundled to a single `.mjs`, runs as non-root, snapshots to a named volume. | No — this is the run. |
+| `web` | nginx serving the built viewer and proxying `/ws` and `/api` through to `sim`. | Freely. |
+
+That split buys something real:
+
+```bash
+docker compose restart web
+```
+
+…leaves the descent running. The world lives in the `sim` container and its volume,
+never in the browser.
+
+**The volume is the run.** `sim-state` holds the snapshot. `docker compose down`
+destroys the containers but keeps it, so bringing the stack back up resumes and
+catches up the elapsed wall-clock time:
+
+```
+state      resumed from snapshot, caught up 45m of sim time over 10 steps
+```
+
+To genuinely start over — and only then — remove the volume:
+
+```bash
+docker compose down -v
+```
+
+### Configuration
+
+Compose reads these from the environment or a `.env` file:
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `WEB_PORT` | `8080` | Host port for the viewer. |
+| `SIM_SCALE` | `60` | Sim seconds per real second. |
+| `SIM_SEED` | `20260729` | Change it for a different world. |
+| `ALLOW_LOCAL_CONTROL` | `1` | Set to `0` to remove the speed and pause controls. |
+
+**Set `ALLOW_LOCAL_CONTROL=0` if you ever expose this beyond localhost.** The world is
+shared, so those controls change it for every viewer at once — fine on your own
+machine, wrong on a public URL. The `sim` service publishes no host port for the same
+reason: nginx reaches it over the compose network, and exposing it directly would let
+anything on the host drive a shared world.
+
+### Notes on the images
+
+- The server is bundled with esbuild rather than shipped with `tsx`, so the runtime
+  image carries no dev dependencies. Bundling also compiles away the `const enum` in
+  the chunk code, which Node's native type stripping cannot handle.
+- `npm run build` typechecks and runs content validation *during the image build*, so
+  a broken content graph — an exit pointing at a level that does not exist, a missing
+  attribution — fails the build rather than surfacing hours into a run.
+- The healthcheck hits `/api/status`, so it only passes once the world actually
+  exists, and `web` waits on it before starting.
+- `CMD` is exec form so Node is PID 1 and receives `SIGTERM` directly. Its handler
+  writes a final snapshot; routing through a shell would swallow the signal and lose
+  up to a minute of the run on every restart.
+
+---
+
 ## Configuration
 
 All optional, all environment variables on `npm run sim`.

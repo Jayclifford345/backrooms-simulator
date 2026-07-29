@@ -1,0 +1,72 @@
+# docker compose up --build
+#
+# Then open http://localhost:8080
+#
+# Two services, because the architecture has two halves and keeping them apart buys
+# something real: `docker compose restart web` leaves the descent running. The world
+# lives in the `sim` container and its volume, not in the browser.
+
+name: backrooms-simulator
+
+services:
+  # -----------------------------------------------------------------------
+  # The world. Long-lived. Leave it alone.
+  # -----------------------------------------------------------------------
+  sim:
+    build:
+      context: .
+      target: sim
+    image: backrooms-simulator-sim:latest
+    restart: unless-stopped
+
+    environment:
+      # Sim seconds per real second. 60 means one real second is one sim minute.
+      SIM_SCALE: ${SIM_SCALE:-60}
+      # Same seed, same run, tick for tick. Change it for a different world.
+      SIM_SEED: ${SIM_SEED:-20260729}
+      SIM_PORT: 8787
+      SIM_STATE_DIR: /state
+      # Speed and pause are SERVER settings, because the world is shared — one
+      # viewer changing them changes them for everyone. That is fine on your own
+      # machine and wrong on a public URL, so set this to 0 if you ever expose this
+      # beyond localhost and the controls disappear from the UI entirely.
+      ALLOW_LOCAL_CONTROL: ${ALLOW_LOCAL_CONTROL:-1}
+
+    volumes:
+      # THE IMPORTANT LINE. The run lives here. Without it, every `docker compose
+      # down` silently restarts the descent from Level 0, which would defeat the
+      # entire premise of the project.
+      - sim-state:/state
+
+    # No published port by default: nginx reaches it over the compose network, and
+    # exposing the sim directly would let anything on the host drive a shared world.
+    # Uncomment to poke /api/status from the host.
+    # ports:
+    #   - "8787:8787"
+
+    # The SIGTERM handler writes a final snapshot before exiting. The default 10s
+    # would usually be enough, but there is no reason to race it — losing the last
+    # minute of a multi-day run to save nine seconds on shutdown is a bad trade.
+    stop_grace_period: 30s
+
+  # -----------------------------------------------------------------------
+  # The viewer. Restart freely.
+  # -----------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      target: web
+    image: backrooms-simulator-web:latest
+    restart: unless-stopped
+
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+    depends_on:
+      sim:
+        # Waits for the healthcheck, not just for the container to exist, so the
+        # first page load does not arrive before the world does.
+        condition: service_healthy
+
+volumes:
+  sim-state:

@@ -1,6 +1,9 @@
 node_modules/
 dist/
 
+# The bundled sim server, produced by `npm run build:server` for the container.
+dist-server/
+
 # The authoritative sim's saved world. Local runtime state, never shared.
 .sim-state/
 
