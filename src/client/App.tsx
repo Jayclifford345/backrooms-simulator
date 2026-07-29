@@ -26,6 +26,7 @@ import {
   AwayDigestCard,
   Credits,
   EntityLegend,
+  FieldPlate,
   IntroOverlay,
   LorePanel,
   RunArchive,
@@ -55,6 +56,15 @@ export function App(): React.JSX.Element {
 
   const [digest, setDigest] = useState<AwayDigest | null>(null);
   const [showCredits, setShowCredits] = useState(false);
+  // Which creature's field plate is open, as an entity-table index. Transient, and
+  // nobody else needs it, so it stays out of the view store. Mirrored into a ref so
+  // the once-mounted key handler can read it without going stale.
+  const [plateDefIdx, setPlateDefIdx] = useState<number | null>(null);
+  const plateRef = useRef<number | null>(null);
+  const showPlate = (defIdx: number | null): void => {
+    plateRef.current = defIdx;
+    setPlateDefIdx(defIdx);
+  };
   const lastInteractionRef = useRef(0);
   const lastCutRef = useRef(0);
 
@@ -73,13 +83,35 @@ export function App(): React.JSX.Element {
     source.setInterest([view.activeLevelId], view.selectedWandererId);
   }, [source, view.activeLevelId, view.selectedWandererId]);
 
-  // Follow a selected wanderer across level changes.
+  /**
+   * Follow a selected wanderer across level changes.
+   *
+   * Edge-triggered on two events — you picked a new subject, or the subject took an
+   * exit — and silent otherwise. Written as an invariant instead (`activeLevelId`
+   * must always equal the subject's level) it fought the viewer: clicking another
+   * level in the rail while anybody was selected was undone by the very next tick,
+   * so the rail looked broken and the only escape was to deselect first.
+   */
+  const followedRef = useRef<{ wandererId: number; levelId: string } | null>(null);
   useEffect(() => {
-    if (!view.followAcrossLevels || view.selectedWandererId === null || frame === null) return;
+    if (view.selectedWandererId === null || frame === null) {
+      followedRef.current = null;
+      return;
+    }
     const entry = frame.roster.find((r) => r.id === view.selectedWandererId);
     if (entry === undefined) return;
-    // Someone off-map in an uncharted level has no level to show, so stay put.
+    // Someone off-map in an uncharted level has no level to show, so stay put — and
+    // leave the last known level recorded, so wherever they resurface reads as a move.
     if (entry.silentForSimSec > 0) return;
+
+    const prev = followedRef.current;
+    const isNewSubject = prev === null || prev.wandererId !== view.selectedWandererId;
+    const subjectChangedLevel = prev !== null && prev.levelId !== entry.levelId;
+    followedRef.current = { wandererId: view.selectedWandererId, levelId: entry.levelId };
+
+    if (!view.followAcrossLevels) return;
+    // Neither event fired, so the level on screen is the viewer's own choice. Respect it.
+    if (!isNewSubject && !subjectChangedLevel) return;
     if (entry.levelId !== view.activeLevelId) {
       store.set({ activeLevelId: entry.levelId });
     }
@@ -127,7 +159,9 @@ export function App(): React.JSX.Element {
         store.set({ cameraMode: store.get().cameraMode === 'follow' ? 'auto' : 'follow' });
       } else if (e.key === 'Escape') {
         noteInteraction();
-        store.set({ selectedWandererId: null, cameraMode: 'auto' });
+        // Peel one layer at a time: an open field plate first, then the selection.
+        if (plateRef.current !== null) showPlate(null);
+        else store.set({ selectedWandererId: null, cameraMode: 'auto' });
       } else if (e.key === '?') {
         store.set({ introSeen: false });
       } else if (/^[0-9]$/.test(e.key)) {
@@ -141,6 +175,7 @@ export function App(): React.JSX.Element {
 
   const summary = frame?.levels.find((l) => l.levelId === view.activeLevelId);
   const dots = frame?.dots.find((d) => d.levelId === view.activeLevelId) ?? null;
+  const plateDef = plateDefIdx === null ? undefined : source.getEntityTable()[plateDefIdx];
 
   const hostState = useMemo(
     () => ({
@@ -217,6 +252,10 @@ export function App(): React.JSX.Element {
             onPickWanderer={(id) => {
               noteInteraction();
               store.set({ selectedWandererId: id, cameraMode: 'follow' });
+            }}
+            onPickEntity={(defIdx) => {
+              noteInteraction();
+              showPlate(defIdx);
             }}
             onManualPan={() => {
               noteInteraction();
@@ -323,6 +362,9 @@ export function App(): React.JSX.Element {
         }}
       />
 
+      {plateDef !== undefined && (
+        <FieldPlate def={plateDef} levelId={view.activeLevelId} onClose={() => showPlate(null)} />
+      )}
       {!view.introSeen && frame !== null && (
         <IntroOverlay onDone={() => store.set({ introSeen: true })} />
       )}

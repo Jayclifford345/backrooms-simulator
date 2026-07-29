@@ -274,21 +274,23 @@ export class MapRenderer {
 
     // --- Camera ----------------------------------------------------------
     let target: { x: number; y: number; zoom: number } | null = null;
-    if (
-      this.host.cameraMode === 'follow' &&
-      this.host.selectedWandererId !== null &&
-      dots !== null
-    ) {
-      const idx = dots.wanderer.ids.indexOf(this.host.selectedWandererId);
-      if (idx >= 0) {
+    if (dots !== null) {
+      const followIdx =
+        this.host.cameraMode === 'follow' && this.host.selectedWandererId !== null
+          ? dots.wanderer.ids.indexOf(this.host.selectedWandererId)
+          : -1;
+      if (followIdx >= 0) {
         target = {
-          x: dots.wanderer.xy[idx * 2] ?? 0,
-          y: dots.wanderer.xy[idx * 2 + 1] ?? 0,
+          x: dots.wanderer.xy[followIdx * 2] ?? 0,
+          y: dots.wanderer.xy[followIdx * 2 + 1] ?? 0,
           zoom: 1.15,
         };
+      } else if (this.host.cameraMode !== 'free') {
+        // Auto, or follow with the subject somewhere else entirely — the viewer has
+        // navigated away from them, or they are off-map. Frame whoever IS here rather
+        // than holding a dead camera on an empty stretch of corridor.
+        target = camera.autoTarget(this.focusPoints(dots));
       }
-    } else if (this.host.cameraMode === 'auto' && dots !== null) {
-      target = camera.autoTarget(this.focusPoints(dots));
     }
 
     // The deferred snap: the first frame that actually carries positions for this
@@ -327,6 +329,14 @@ export class MapRenderer {
 
     // --- Death markers ----------------------------------------------------
     this.drawDeathMarkers(frame);
+
+    // Hit targets are rebuilt from scratch here, every frame, before anything pushes
+    // to them. They are screen positions: last frame's are wrong the moment the camera
+    // or the world moves. Keeping them accumulated left hundreds of ghost circles per
+    // second lying over the map, and since a person's circle is bigger than a
+    // creature's and wins ties, clicking a creature kept resolving to whichever
+    // wanderer had passed near it — which read as "entities are not clickable".
+    this.lastPickables.length = 0;
 
     if (dots !== null) {
       this.updateTrails(dots);
@@ -519,7 +529,6 @@ export class MapRenderer {
     const { ctx, camera } = this;
     const table = this.source.getEntityTable();
     const e = dots.entity;
-    this.lastPickables = this.lastPickables.filter((p) => p.kind === 'wanderer');
 
     for (let i = 0; i < e.ids.length; i++) {
       const defIdx = e.defIdx[i] ?? 0;

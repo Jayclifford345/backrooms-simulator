@@ -164,8 +164,11 @@ export function EntityLegend({
  * colour, then a detail layer in the panel background knocked back out of the figure.
  * Nonzero fill here, unlike the marks — these are figures, and the detail layer does
  * the knock-out work instead of a fill rule.
+ *
+ * Reached two ways, and deliberately the same panel from both: a name in the legend,
+ * or the creature itself on the map.
  */
-function FieldPlate({
+export function FieldPlate({
   def,
   levelId,
   onClose,

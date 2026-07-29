@@ -14,6 +14,8 @@ interface Props {
   source: SimSource;
   hostState: RenderHostState;
   onPickWanderer: (id: number) => void;
+  /** Entity table index of a creature the viewer clicked, for its field plate. */
+  onPickEntity: (defIdx: number) => void;
   onManualPan: () => void;
 }
 
@@ -21,6 +23,7 @@ export function MapStage({
   source,
   hostState,
   onPickWanderer,
+  onPickEntity,
   onManualPan,
 }: Props): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -30,8 +33,8 @@ export function MapStage({
 
   // Latest callbacks in a ref, so the renderer is created exactly once and never
   // torn down just because a parent re-rendered.
-  const cbs = useRef({ onPickWanderer, onManualPan });
-  cbs.current = { onPickWanderer, onManualPan };
+  const cbs = useRef({ onPickWanderer, onPickEntity, onManualPan });
+  cbs.current = { onPickWanderer, onPickEntity, onManualPan };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -41,7 +44,11 @@ export function MapStage({
 
     renderer.onHoverChange = (pick) => setHover(pick);
     renderer.onPick = (pick) => {
-      if (pick !== null && pick.kind === 'wanderer') cbs.current.onPickWanderer(pick.id);
+      if (pick === null) return;
+      // The renderer hit-tests both kinds and the tooltip names both, so both are
+      // clickable: a person opens their file, a creature opens its field plate.
+      if (pick.kind === 'wanderer') cbs.current.onPickWanderer(pick.id);
+      else cbs.current.onPickEntity(pick.defIdx);
     };
     renderer.onFreePan = () => cbs.current.onManualPan();
 
@@ -97,7 +104,7 @@ export function MapStage({
                   : `${hoverInfo.designation} — ${hoverInfo.name}`}
               </div>
               <div style={{ color: 'var(--ui-dim)' }}>
-                {hoverInfo.behaviour} · hostility {hoverInfo.hostility}/10
+                {hoverInfo.behaviour} · hostility {hoverInfo.hostility}/10 · click for its file
               </div>
             </>
           )}
